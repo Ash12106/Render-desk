@@ -45,6 +45,14 @@ pipeline {
                 sh 'docker tag render-desk:${BUILD_NUMBER} render-desk:latest'
             }
         }
+
+        stage('Cleanup Old Images') {
+            steps {
+                sh '''
+                    docker images render-desk --format "{{.Tag}}" | grep -E '^[0-9]+$' | sort -n | head -n -2 | xargs -r -I{} docker rmi render-desk:{} || true
+                '''
+            }
+        }
     }
 
     post {
