@@ -28,5 +28,28 @@ steps:
       dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
       containerRegistry: 'docker-hub'
       tags: |
-        $(Build.BuildId)
+        az-$(Build.BuildId)
         latest
+
+  - script: |
+      if [ -z "$DOCKERHUB_TOKEN" ]; then echo "DOCKERHUB_TOKEN not set, skipping tag pruning"; exit 0; fi
+      TOKEN=$$(curl -s -X POST https://hub.docker.com/v2/users/login/ -H "Content-Type: application/json" -d "{\"username\":\"$(dockerHubUsername)\",\"password\":\"$DOCKERHUB_TOKEN\"}" | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")
+      curl -s -H "Authorization: JWT $TOKEN" "https://hub.docker.com/v2/repositories/$(dockerHubUsername)/$(imageName)/tags?page_size=100" > /tmp/tags.json
+      cat > /tmp/prune.py <<'PYEOF'
+      import json
+      with open('/tmp/tags.json') as f:
+          data = json.load(f)
+      names = [r['name'] for r in data['results']]
+      az = sorted([n for n in names if n.startswith('az-')], key=lambda t: int(t.split('-', 1)[1]))
+      print(' '.join(az[:-2]))
+      PYEOF
+      TAGS=$$(python3 /tmp/prune.py)
+      for tag in $TAGS; do
+        echo "Deleting old tag $tag"
+        curl -s -o /dev/null -X DELETE -H "Authorization: JWT $TOKEN" "https://hub.docker.com/v2/repositories/$(dockerHubUsername)/$(imageName)/tags/$tag/"
+      done
+      echo "Tag pruning done"
+    displayName: 'Prune old Docker Hub tags'
+    continueOnError: true
+    env:
+      DOCKERHUB_TOKEN: $(DOCKERHUB_TOKEN)
