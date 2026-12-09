@@ -34,7 +34,32 @@ jobs:
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/render-desk:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/render-desk:${{ github.run_number }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/render-desk:gh-${{ github.run_number }}
+      - name: Prune old Docker Hub tags
+        if: success()
+        continue-on-error: true
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$DOCKERHUB_TOKEN" ]; then echo "DOCKERHUB_TOKEN not set, skipping tag pruning"; exit 0; fi
+          TOKEN=$(curl -s -X POST https://hub.docker.com/v2/users/login/ -H "Content-Type: application/json" -d "{\"username\":\"$DOCKERHUB_USERNAME\",\"password\":\"$DOCKERHUB_TOKEN\"}" | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")
+          curl -s -H "Authorization: JWT $TOKEN" "https://hub.docker.com/v2/repositories/$DOCKERHUB_USERNAME/render-desk/tags?page_size=100" > /tmp/tags.json
+          cat > /tmp/prune.py <<'PYEOF'
+          import json
+          with open('/tmp/tags.json') as f:
+              data = json.load(f)
+          names = [r['name'] for r in data['results']]
+          gh = sorted([n for n in names if n.startswith('gh-')], key=lambda t: int(t.split('-', 1)[1]))
+          legacy = [n for n in names if n.isdigit()]
+          print(' '.join(gh[:-2] + legacy))
+          PYEOF
+          TAGS=$(python3 /tmp/prune.py)
+          for tag in $TAGS; do
+            echo "Deleting old tag $tag"
+            curl -s -o /dev/null -X DELETE -H "Authorization: JWT $TOKEN" "https://hub.docker.com/v2/repositories/$DOCKERHUB_USERNAME/render-desk/tags/$tag/"
+          done
+          echo "Tag pruning done"
       - name: Trigger Jenkins
         if: success()
         env:
