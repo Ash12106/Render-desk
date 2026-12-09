@@ -21,6 +21,19 @@ describe('ticket workflow SLA rules', () => {
     vi.useRealTimers();
   });
 
+
+  it('does not report tickets inside their SLA window as breached', () => {
+    const now = new Date('2026-01-05T00:00:00.000Z');
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const insideWindow = new Date('2026-01-05T00:00:01.000Z');
+    expect(isSlaBreached(insideWindow, 'Open')).toBe(false);
+    expect(isSlaBreached(insideWindow, 'In Progress')).toBe(false);
+    expect(isSlaBreached(null, 'Open')).toBe(false);
+    expect(isSlaBreached(undefined, 'Open')).toBe(false);
+    vi.useRealTimers();
+  });
+
   it('caps escalation at three levels', () => {
     expect(MAX_ESCALATION_LEVEL).toBe(3);
   });
