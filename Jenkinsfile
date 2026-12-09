@@ -26,7 +26,7 @@ pipeline {
                     def sonarUp = sh(script: 'curl -sf http://localhost:9000/api/system/status > /dev/null', returnStatus: true) == 0
                     if (sonarUp) {
                         withSonarQubeEnv('SonarQube-Local') {
-                            sh 'npx -y -p sonarqube-scanner sonar-scanner'
+                            sh 'npx -y sonarqube-scanner'
                         }
                     } else {
                         echo 'SonarQube is not running on localhost:9000; skipping SonarQube analysis'
