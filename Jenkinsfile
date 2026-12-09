@@ -26,7 +26,11 @@ pipeline {
                     def sonarUp = sh(script: 'curl -sf http://localhost:9000/api/system/status > /dev/null', returnStatus: true) == 0
                     if (sonarUp) {
                         withSonarQubeEnv('SonarQube-Local') {
-                            sh 'npx -y sonarqube-scanner'
+                            sh '''
+                                export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+                                export PATH="$JAVA_HOME/bin:$PATH"
+                                npx -y sonarqube-scanner
+                            '''
                         }
                     } else {
                         echo 'SonarQube is not running on localhost:9000; skipping SonarQube analysis'
