@@ -2,6 +2,8 @@ node_modules/
 build/
 dist/
 coverage/
+allure-results/
+allure-report/
 .DS_Store
 *.log
 .env*

@@ -56,6 +56,22 @@ pipeline {
     }
 
     post {
+        always {
+            script {
+                def results = []
+                if (fileExists('client/allure-results')) {
+                    results.add([path: 'client/allure-results'])
+                }
+                if (fileExists('server/allure-results')) {
+                    results.add([path: 'server/allure-results'])
+                }
+                if (results) {
+                    allure includeProperties: false, jdk: '', results: results
+                } else {
+                    echo 'No Allure results found; skipping report'
+                }
+            }
+        }
         success {
             echo "Render Desk build #${env.BUILD_NUMBER} succeeded - image render-desk:${env.BUILD_NUMBER} ready"
         }

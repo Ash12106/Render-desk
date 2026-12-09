@@ -27,6 +27,7 @@ export default defineConfig(() => {
     test: {
       globals: true,
       setupFiles: './src/setupTests.ts',
+      reporters: ['default', 'allure-vitest/reporter'],
     },
   };
 });
