@@ -49,7 +49,7 @@ pipeline {
         stage('Cleanup Old Images') {
             steps {
                 sh '''
-                    docker images render-desk --format "{{.Tag}}" | grep -E '^[0-9]+$' | sort -n | head -n -2 | xargs -r -I{} docker rmi render-desk:{} || true
+                    docker images render-desk --format "{{.Tag}}" | grep -E '^[0-9]+$' | sort -n | awk 'NR==1{p1=$0;next} NR==2{p2=$0;next} {print p1; p1=p2; p2=$0}' | while IFS= read -r tag; do docker rmi "render-desk:$tag" || true; done
                 '''
             }
         }
