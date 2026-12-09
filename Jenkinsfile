@@ -66,7 +66,11 @@ pipeline {
                     results.add([path: 'server/allure-results'])
                 }
                 if (results) {
-                    allure includeProperties: false, jdk: '', results: results
+                    try {
+                        allure includeProperties: false, jdk: '', results: results
+                    } catch (Exception e) {
+                        echo "Allure report failed (build result unchanged): ${e.getMessage()}"
+                    }
                 } else {
                     echo 'No Allure results found; skipping report'
                 }
